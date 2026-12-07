@@ -1,7 +1,7 @@
 #include <raylib.h>
 #include <iostream>
 #include "chess/Board.h"
-#include "utilites/PieceAssets.h"
+#include "utilities/PieceAssets.h"
 
 int main()
 {
@@ -20,9 +20,10 @@ int main()
         BeginDrawing();
         ClearBackground(Color{24, 28, 36, 255});
         board.DrawBoard(pieceAssets, BOARD_SIZE / 8 * 2);
+        board.HandleInput();
+
         EndDrawing();
     }
     pieceAssets.unload();
     CloseWindow();
-    return 0;
 }

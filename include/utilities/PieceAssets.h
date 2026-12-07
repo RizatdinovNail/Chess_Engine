@@ -1,7 +1,7 @@
 #pragma once
 #include <raylib.h>
 #include <array>
-#include "utilites/ChessTypes.h"
+#include "utilities/ChessTypes.h"
 
 struct PieceAssets
 {
