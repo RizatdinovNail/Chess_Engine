@@ -51,18 +51,38 @@ std::vector<BoardPosition> Knight::GetLegalMoves(const Board &board) const
 
 std::vector<BoardPosition> Bishop::GetLegalMoves(const Board &board) const
 {
-    static constexpr int offsets[8][2] = {
-        {1, 2}, {2, 1}, {2, -1}, {1, -2}, {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}};
+    static constexpr std::array<std::pair<int, int>, 4> directions{{
+        {1, 1},
+        {1, -1},
+        {-1, 1},
+        {-1, -1},
+    }};
 
     std::vector<BoardPosition> moves;
-    moves.reserve(8);
+    moves.reserve(13);
 
-    for (const auto &[dx, dy] : offsets)
+    for (const auto &[dx, dy] : directions)
     {
-        BoardPosition target{position.x + dx, position.y + dy};
-        if (board.isInside(target.x, target.y) && !board.hasFriendlyPiece(target.x, target.y, color))
+        for (int step = 1; step < 8; ++step)
         {
+            BoardPosition target{position.x + dx * step, position.y + dy * step};
+
+            if (!board.isInside(target.x, target.y))
+            {
+                break;
+            }
+
+            if (board.hasFriendlyPiece(target.x, target.y, color))
+            {
+                break;
+            }
+
             moves.push_back(target);
+
+            if (board.hasEnemyPiece(target.x, target.y, color))
+            {
+                break;
+            }
         }
     }
     return moves;
@@ -70,57 +90,120 @@ std::vector<BoardPosition> Bishop::GetLegalMoves(const Board &board) const
 
 std::vector<BoardPosition> Rook::GetLegalMoves(const Board &board) const
 {
-    static constexpr int offsets[8][2] = {
-        {1, 2}, {2, 1}, {2, -1}, {1, -2}, {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}};
+    static constexpr std::array<std::pair<int, int>, 4> directions{{
+        {1, 0},
+        {0, 1},
+        {-1, 0},
+        {0, -1},
+    }};
 
     std::vector<BoardPosition> moves;
-    moves.reserve(8);
+    moves.reserve(14);
 
-    for (const auto &[dx, dy] : offsets)
+    for (const auto &[dx, dy] : directions)
     {
-        BoardPosition target{position.x + dx, position.y + dy};
-        if (board.isInside(target.x, target.y) && !board.hasFriendlyPiece(target.x, target.y, color))
+        for (int step = 1; step < 8; ++step)
         {
+            BoardPosition target{position.x + dx * step, position.y + dy * step};
+
+            if (!board.isInside(target.x, target.y))
+            {
+                break;
+            }
+
+            if (board.hasFriendlyPiece(target.x, target.y, color))
+            {
+                break;
+            }
+
             moves.push_back(target);
+
+            if (board.hasEnemyPiece(target.x, target.y, color))
+            {
+                break;
+            }
         }
     }
+
     return moves;
 }
 
 std::vector<BoardPosition> Queen::GetLegalMoves(const Board &board) const
 {
-    static constexpr int offsets[8][2] = {
-        {1, 2}, {2, 1}, {2, -1}, {1, -2}, {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}};
+    static constexpr std::array<std::pair<int, int>, 8> directions{{
+        {1, 0},
+        {0, 1},
+        {-1, 0},
+        {0, -1},
+        {1, 1},
+        {1, -1},
+        {-1, 1},
+        {-1, -1},
+    }};
 
     std::vector<BoardPosition> moves;
-    moves.reserve(8);
+    moves.reserve(27);
 
-    for (const auto &[dx, dy] : offsets)
+    for (const auto &[dx, dy] : directions)
     {
-        BoardPosition target{position.x + dx, position.y + dy};
-        if (board.isInside(target.x, target.y) && !board.hasFriendlyPiece(target.x, target.y, color))
+        for (int step = 1; step < 8; ++step)
         {
+            BoardPosition target{position.x + dx * step, position.y + dy * step};
+
+            if (!board.isInside(target.x, target.y))
+            {
+                break;
+            }
+
+            if (board.hasFriendlyPiece(target.x, target.y, color))
+            {
+                break;
+            }
+
             moves.push_back(target);
+
+            if (board.hasEnemyPiece(target.x, target.y, color))
+            {
+                break;
+            }
         }
     }
+
     return moves;
 }
 
 std::vector<BoardPosition> King::GetLegalMoves(const Board &board) const
 {
-    static constexpr int offsets[8][2] = {
-        {1, 2}, {2, 1}, {2, -1}, {1, -2}, {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}};
+    static constexpr std::array<std::pair<int, int>, 8> directions{{
+        {1, 0},
+        {0, 1},
+        {-1, 0},
+        {0, -1},
+        {1, 1},
+        {1, -1},
+        {-1, 1},
+        {-1, -1},
+    }};
 
     std::vector<BoardPosition> moves;
     moves.reserve(8);
 
-    for (const auto &[dx, dy] : offsets)
+    for (const auto &[dx, dy] : directions)
     {
         BoardPosition target{position.x + dx, position.y + dy};
-        if (board.isInside(target.x, target.y) && !board.hasFriendlyPiece(target.x, target.y, color))
+
+        if (!board.isInside(target.x, target.y))
         {
-            moves.push_back(target);
+            continue;
         }
+
+        if (board.hasFriendlyPiece(target.x, target.y, color))
+        {
+            continue;
+        }
+
+        moves.push_back(target);
     }
+
     return moves;
 }
