@@ -2,6 +2,7 @@
 #include <iostream>
 #include "chess/Board.h"
 #include "utilities/PieceAssets.h"
+#include "game/Game.h"
 
 int main()
 {
@@ -9,18 +10,20 @@ int main()
     const int HEIGHT = 750;
     const int FPS = 60;
     const int BOARD_SIZE = 500;
+    const int BOARD_OFFSET = BOARD_SIZE / 8 * 2;
 
     InitWindow(WIDTH, HEIGHT, "Chess Engine");
     SetTargetFPS(FPS);
-    Board board = Board(BOARD_SIZE);
+    Board board = Board();
+    Game game = Game(board, BOARD_SIZE, BOARD_OFFSET);
     PieceAssets pieceAssets = PieceAssets();
     pieceAssets.load();
     while (!WindowShouldClose())
     {
         BeginDrawing();
         ClearBackground(Color{24, 28, 36, 255});
-        board.DrawBoard(pieceAssets, BOARD_SIZE / 8 * 2);
-        board.HandleInput();
+        game.DrawBoard(pieceAssets);
+        game.Run();
 
         EndDrawing();
     }

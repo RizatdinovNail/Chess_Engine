@@ -2,25 +2,32 @@
 #include <vector>
 #include "utilities/ChessTypes.h"
 
+class Board;
+
+struct BoardPosition
+{
+    int x = 0;
+    int y = 0;
+    BoardPosition(int x_, int y_) : x(x_), y(y_) {}
+};
+
 class Piece
 {
 protected:
     PieceColor color;
     PieceType pieceType;
-    Vector2 position;
-    Vector2 DEFAULT_POSITION;
+    BoardPosition position;
+    BoardPosition DEFAULT_POSITION;
 
 public:
-    explicit Piece(PieceColor c, PieceType t, Vector2 p) : color(c), pieceType(t), position(p)
-    {
-        DEFAULT_POSITION = position;
-    };
+    explicit Piece(PieceColor c, PieceType t, BoardPosition p)
+        : color(c), pieceType(t), position(p), DEFAULT_POSITION(p) {}
     virtual ~Piece() = default;
     PieceColor getColor() const { return color; }
     PieceType getType() const { return pieceType; }
-    Vector2 getPosition() const { return position; }
-    virtual void Move(Vector2 mousePosition) { position = mousePosition; }
-    virtual std::vector<Vector2> GetLegalMoves() { return {}; }
+    BoardPosition getPosition() const { return position; }
+    virtual void Move(int x, int y) { position = BoardPosition(x, y); }
+    virtual std::vector<BoardPosition> GetLegalMoves(const Board &board) const = 0;
 
 private:
 };
@@ -28,97 +35,50 @@ private:
 class Pawn : public Piece
 {
 public:
-    explicit Pawn(PieceColor c, PieceType t, Vector2 p) : Piece(c, t, p) {}
+    explicit Pawn(PieceColor c, PieceType t, BoardPosition p, int startRow) : Piece(c, t, p), startY(startRow) {}
 
-    std::vector<Vector2> GetLegalMoves() override
-    {
-        if (getColor() == PieceColor::Black)
-        {
-            if (position.y == DEFAULT_POSITION.y)
-            {
-                return {Vector2(position.x, position.y + 1), Vector2(position.x, position.y + 2)};
-            }
-            return {Vector2(position.x, position.y + 1)};
-        }
-        else if (position.y == DEFAULT_POSITION.y)
-        {
-            return {Vector2(position.x, position.y - 1), Vector2(position.x, position.y - 2)};
-        }
-        return {Vector2(position.x, position.y - 1)};
-    }
+    std::vector<BoardPosition> GetLegalMoves(const Board &board) const override;
+
+private:
+    int startY;
 };
 
 class Knight : public Piece
 {
 public:
-    explicit Knight(PieceColor c, PieceType t, Vector2 p) : Piece(c, t, p) {}
+    explicit Knight(PieceColor c, PieceType t, BoardPosition p) : Piece(c, t, p) {}
 
-    std::vector<Vector2> GetLegalMoves() override
-    {
-        if (getColor() == PieceColor::Black)
-        {
-            return {Vector2(position.x - 1, position.y)};
-        }
-        return {Vector2(position.x + 1, position.y)};
-    }
+    std::vector<BoardPosition> GetLegalMoves(const Board &board) const override;
 };
 
 class Bishop : public Piece
 {
 public:
-    explicit Bishop(PieceColor c, PieceType t, Vector2 p) : Piece(c, t, p) {}
+    explicit Bishop(PieceColor c, PieceType t, BoardPosition p) : Piece(c, t, p) {}
 
-    std::vector<Vector2> GetLegalMoves() override
-    {
-        if (getColor() == PieceColor::Black)
-        {
-            return {Vector2(position.x - 1, position.y)};
-        }
-        return {Vector2(position.x + 1, position.y)};
-    }
+    std::vector<BoardPosition> GetLegalMoves(const Board &board) const override;
 };
 
 class Rook : public Piece
 {
 public:
-    explicit Rook(PieceColor c, PieceType t, Vector2 p) : Piece(c, t, p) {}
+    explicit Rook(PieceColor c, PieceType t, BoardPosition p) : Piece(c, t, p) {}
 
-    std::vector<Vector2> GetLegalMoves() override
-    {
-        if (getColor() == PieceColor::Black)
-        {
-            return {Vector2(position.x - 1, position.y)};
-        }
-        return {Vector2(position.x + 1, position.y)};
-    }
+    std::vector<BoardPosition> GetLegalMoves(const Board &board) const override;
 };
 
 class Queen : public Piece
 {
 public:
-    explicit Queen(PieceColor c, PieceType t, Vector2 p) : Piece(c, t, p) {}
+    explicit Queen(PieceColor c, PieceType t, BoardPosition p) : Piece(c, t, p) {}
 
-    std::vector<Vector2> GetLegalMoves() override
-    {
-        if (getColor() == PieceColor::Black)
-        {
-            return {Vector2(position.x - 1, position.y)};
-        }
-        return {Vector2(position.x + 1, position.y)};
-    }
+    std::vector<BoardPosition> GetLegalMoves(const Board &board) const override;
 };
 
 class King : public Piece
 {
 public:
-    explicit King(PieceColor c, PieceType t, Vector2 p) : Piece(c, t, p) {}
+    explicit King(PieceColor c, PieceType t, BoardPosition p) : Piece(c, t, p) {}
 
-    std::vector<Vector2> GetLegalMoves() override
-    {
-        if (getColor() == PieceColor::Black)
-        {
-            return {Vector2(position.x - 1, position.y)};
-        }
-        return {Vector2(position.x + 1, position.y)};
-    }
+    std::vector<BoardPosition> GetLegalMoves(const Board &board) const override;
 };

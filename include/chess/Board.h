@@ -5,21 +5,22 @@
 
 struct PieceAssets;
 
+struct BoardPosition;
+
 class Board
 {
 public:
-    Board(int);
+    Board();
     ~Board() = default;
-    void DrawBoard(const PieceAssets &, int) const;
-    void ChoosePiece(Vector2);
-    void HandleInput();
+    bool isInside(int, int) const;
+    bool isEmpty(int, int) const;
+    bool hasEnemyPiece(int, int, PieceColor) const;
+    bool hasFriendlyPiece(int, int, PieceColor) const;
+    bool MovePiece(BoardPosition from, BoardPosition to);
+    const Piece *GetPieceAt(int file, int rank) const;
 
 private:
-    int boardSize;
-    int gridOffset;
     std::array<std::array<std::unique_ptr<Piece>, 8>, 8> squares{};
     Piece *chosenPiece = nullptr;
     Piece *previousPiece = nullptr;
-    // FUNCTIONS
-    Vector2 MouseToGrid(Vector2 &) const;
 };
