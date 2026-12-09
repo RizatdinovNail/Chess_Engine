@@ -30,7 +30,7 @@ Board::Board()
     squares[4][7] = std::make_unique<King>(PieceColor::White, PieceType::King, BoardPosition(4, 7));
 }
 
-const Piece *Board::GetPieceAt(int file, int rank) const
+Piece *Board::GetPieceAt(int file, int rank) const
 {
     if (!isInside(file, rank))
     {

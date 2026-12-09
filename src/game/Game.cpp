@@ -4,8 +4,14 @@
 #include <bits/stdc++.h>
 #include "game/Game.h"
 #include "utilities/PieceAssets.h"
+#include "game/PlayerStates.h"
 
-Game::Game(Board &board, int boardSize, int boardOffset) : board(board), boardSize(boardSize), boardOffset(boardOffset) {}
+Game::Game(Board &board, int boardSize, int boardOffset) : board(board),
+                                                           boardSize(boardSize),
+                                                           boardOffset(boardOffset)
+{
+    player1.setState(Play::getInstance());
+}
 
 void Game::Run()
 {
@@ -22,35 +28,41 @@ void Game::HandleInput()
             chosenPiece = nullptr;
             return;
         }
-        const Piece *piece = board.GetPieceAt(mousePosition.x, mousePosition.y);
+        Piece *piece = board.GetPieceAt(mousePosition.x, mousePosition.y);
+        const PlayerState *playerState = player1.getCurrentState();
+
+        BoardPosition target{
+            static_cast<int>(mousePosition.x),
+            static_cast<int>(mousePosition.y)};
         if ((piece == nullptr || !board.hasFriendlyPiece(mousePosition.x, mousePosition.y, piece->getColor())) &&
             chosenPiece != nullptr &&
             board.isInside(mousePosition.x, mousePosition.y))
         {
-            BoardPosition target{
-                static_cast<int>(mousePosition.x),
-                static_cast<int>(mousePosition.y)};
-            const std::vector<BoardPosition> legalMoves = chosenPiece->GetLegalMoves(board);
-            bool isLegal = false;
 
-            for (auto i : legalMoves)
-            {
-                if (i.x == target.x && i.y == target.y)
-                {
-                    isLegal = true;
-                    break;
-                }
-            }
-
-            if (isLegal == false)
+            if (!isLegal(target))
                 return;
 
             if (board.MovePiece(chosenPiece->getPosition(), target))
+            {
+                SwapStates(playerState);
                 chosenPiece = nullptr;
+            }
         }
-        else if (piece != nullptr && board.hasFriendlyPiece(mousePosition.x, mousePosition.y, piece->getColor()))
+        if (playerState == &Play::getInstance())
         {
-            chosenPiece = piece;
+            if (ChoosePiece(player1, piece, target))
+                return;
+            CapturePiece(player1, piece, target);
+            SwapStates(playerState);
+            chosenPiece = nullptr;
+        }
+        else
+        {
+            if (ChoosePiece(player2, piece, target))
+                return;
+            CapturePiece(player2, piece, target);
+            SwapStates(playerState);
+            chosenPiece = nullptr;
         }
     }
 }
@@ -75,7 +87,7 @@ void Game::DrawBoard(const PieceAssets &assets) const
         for (int j = 0; j < 8; ++j)
         {
             const Piece *piece = board.GetPieceAt(i, j);
-            if (piece != nullptr)
+            if (piece != nullptr && !piece->isCaptured())
             {
                 PieceType type = piece->getType();
                 PieceColor color = piece->getColor();
@@ -111,4 +123,57 @@ Vector2 Game::MouseToGrid(Vector2 mousePosition)
 {
     return Vector2(floor(mousePosition.x / (boardSize / 8)) - 2,
                    floor(mousePosition.y / (boardSize / 8)) - 2);
+}
+
+bool Game::isLegal(BoardPosition &target) const
+{
+    const std::vector<BoardPosition> legalMoves = chosenPiece->GetLegalMoves(board);
+
+    for (auto i : legalMoves)
+    {
+        if (i.x == target.x && i.y == target.y)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Game::ChoosePiece(Player &player, Piece *piece, BoardPosition &target)
+{
+    if (piece != nullptr &&
+        board.hasFriendlyPiece(target.x, target.y, player.getPlayerColor()))
+    {
+        chosenPiece = piece;
+        return true;
+    }
+    return false;
+}
+
+void Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
+{
+    if (piece != nullptr &&
+        chosenPiece != nullptr &&
+        !board.hasFriendlyPiece(target.x, target.y, player.getPlayerColor()) && isLegal(target))
+    {
+        std::cout << "Capturing Piece" << std::endl;
+        piece->setCapturedState();
+        board.MovePiece(chosenPiece->getPosition(), target);
+    }
+}
+
+void Game::SwapStates(const PlayerState *playerState)
+{
+    if (playerState == &Play::getInstance())
+    {
+        player1.setState(Pass::getInstance());
+        player1.toggle();
+        player2.setState(Play::getInstance());
+    }
+    else
+    {
+        player2.setState(Pass::getInstance());
+        player2.toggle();
+        player1.setState(Play::getInstance());
+    }
 }

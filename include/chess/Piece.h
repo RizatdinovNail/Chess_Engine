@@ -28,8 +28,11 @@ public:
     BoardPosition getPosition() const { return position; }
     virtual void Move(int x, int y) { position = BoardPosition(x, y); }
     virtual std::vector<BoardPosition> GetLegalMoves(const Board &board) const = 0;
+    bool isCaptured() const { return captured; }
+    void setCapturedState() { captured = !captured; }
 
 private:
+    bool captured = false;
 };
 
 class Pawn : public Piece

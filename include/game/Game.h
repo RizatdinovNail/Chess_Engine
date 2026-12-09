@@ -1,5 +1,6 @@
 #pragma once
 #include "chess/Board.h"
+#include "game/Player.h"
 
 struct PieceAssets;
 
@@ -19,7 +20,14 @@ private:
     int boardOffset;
     const Piece *chosenPiece = nullptr;
 
+    Player player1 = Player1(PieceColor::White);
+    Player player2 = Player1(PieceColor::Black);
+
     // FUNCTIONS
     void HandleInput();
     Vector2 MouseToGrid(Vector2);
+    bool isLegal(BoardPosition &) const;
+    bool ChoosePiece(Player &, Piece *, BoardPosition &);
+    void CapturePiece(Player &, Piece *, BoardPosition &);
+    void SwapStates(const PlayerState *);
 };

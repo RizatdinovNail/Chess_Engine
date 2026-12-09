@@ -17,7 +17,7 @@ public:
     bool hasEnemyPiece(int, int, PieceColor) const;
     bool hasFriendlyPiece(int, int, PieceColor) const;
     bool MovePiece(BoardPosition from, BoardPosition to);
-    const Piece *GetPieceAt(int file, int rank) const;
+    Piece *GetPieceAt(int file, int rank) const;
 
 private:
     std::array<std::array<std::unique_ptr<Piece>, 8>, 8> squares{};
