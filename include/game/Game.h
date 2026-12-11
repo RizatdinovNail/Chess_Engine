@@ -28,6 +28,6 @@ private:
     Vector2 MouseToGrid(Vector2);
     bool isLegal(BoardPosition &) const;
     bool ChoosePiece(Player &, Piece *, BoardPosition &);
-    void CapturePiece(Player &, Piece *, BoardPosition &);
+    bool CapturePiece(Player &, Piece *, BoardPosition &);
     void SwapStates(const PlayerState *);
 };

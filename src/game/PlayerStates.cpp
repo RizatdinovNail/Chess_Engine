@@ -3,7 +3,7 @@
 
 void Wait::toggle(Player *player)
 {
-    // player->setState(Play::getInstance());
+    player->setState(Play::getInstance());
 }
 
 PlayerState &Wait::getInstance()
