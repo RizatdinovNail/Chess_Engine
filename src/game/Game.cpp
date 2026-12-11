@@ -105,7 +105,7 @@ void Game::DrawBoard(const PieceAssets &assets) const
         for (int j = 0; j < 8; ++j)
         {
             const Piece *piece = board.GetPieceAt(i, j);
-            if (piece != nullptr && !piece->isCaptured())
+            if (piece != nullptr)
             {
                 PieceType type = piece->getType();
                 PieceColor color = piece->getColor();
@@ -174,7 +174,7 @@ bool Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
         chosenPiece != nullptr &&
         !board.hasFriendlyPiece(target.x, target.y, player.getPlayerColor()) && isLegal(target))
     {
-        piece->setCapturedState();
+        player.addCapturedPiece(piece->getType());
         board.MovePiece(chosenPiece->getPosition(), target);
         return true;
     }
@@ -183,7 +183,6 @@ bool Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
 
 void Game::SwapStates(const PlayerState *playerState)
 {
-    std::cout << (int)(playerState == &Play::getInstance()) << std::endl;
     if (playerState == &Play::getInstance())
     {
         player1.setState(Pass::getInstance());
@@ -232,7 +231,7 @@ bool Game::TimerDone(Timer *timer)
     return false;
 }
 
-void Game::DrawUI() const
+void Game::DrawUI(const PieceAssets &assets) const
 {
     constexpr int clockWidth = 170;
     constexpr int clockHeight = 48;
@@ -270,4 +269,43 @@ void Game::DrawUI() const
     drawClock("White", player1.getPlayerTimer(), whiteActive,
               boardOffset + boardSize - clockWidth,
               boardOffset + boardSize + gap);
+
+    constexpr int iconSize = 26;
+    constexpr int iconGap = 4;
+    constexpr int columns = 8;
+
+    const auto drawCaptured = [&](const Player &player, PieceColor capturedColor,
+                                  int startX, int startY)
+    {
+        const auto &pieces = player.getCapturedPieces();
+
+        for (std::size_t i = 0; i < pieces.size(); ++i)
+        {
+            const int index = static_cast<int>(i);
+            const int x = startX + (index % columns) * (iconSize + iconGap);
+            const int y = startY + (index / columns) * (iconSize + iconGap);
+
+            const Texture2D texture = assets.get(capturedColor, pieces[i]);
+            const Rectangle source = {
+                0.0f, 0.0f,
+                static_cast<float>(texture.width),
+                static_cast<float>(texture.height)};
+            const Rectangle destination = {
+                static_cast<float>(x),
+                static_cast<float>(y),
+                static_cast<float>(iconSize),
+                static_cast<float>(iconSize)};
+
+            DrawTexturePro(texture, source, destination, Vector2{0, 0},
+                           0.0f, WHITE);
+        }
+    };
+
+    const int blackBarY = boardOffset - clockHeight - gap;
+    const int whiteBarY = boardOffset + boardSize + gap;
+
+    drawCaptured(player2, PieceColor::White,
+                 boardOffset + clockWidth + gap, blackBarY);
+    drawCaptured(player1, PieceColor::Black,
+                 boardOffset, whiteBarY);
 }

@@ -1,5 +1,7 @@
 #pragma once
 #include <utilities/Timer.h>
+#include <vector>
+#include "utilities/ChessTypes.h"
 
 enum class PieceColor;
 
@@ -13,6 +15,7 @@ protected:
     PlayerState *currentState;
     float remaining_time = 600;
     Timer playerTimer = {600};
+    std::vector<PieceType> capturedPieces;
 
 public:
     explicit Player(PieceColor c) : pieceColor(c)
@@ -28,6 +31,8 @@ public:
     float getCurrentTime() const;
     Timer &getPlayerTimer();
     const Timer &getPlayerTimer() const;
+    void addCapturedPiece(PieceType type) { capturedPieces.push_back(type); }
+    const std::vector<PieceType> &getCapturedPieces() const { return capturedPieces; }
 
 private:
 };

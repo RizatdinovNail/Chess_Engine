@@ -13,7 +13,7 @@ public:
     virtual ~Game() = default;
     void Run();
     void DrawBoard(const PieceAssets &) const;
-    void DrawUI() const;
+    void DrawUI(const PieceAssets &assets) const;
 
 private:
     Board &board;
