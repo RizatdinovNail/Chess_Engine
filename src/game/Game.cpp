@@ -5,6 +5,7 @@
 #include "game/Game.h"
 #include "utilities/PieceAssets.h"
 #include "game/PlayerStates.h"
+#include "utilities/Timer.h"
 
 Game::Game(Board &board, int boardSize, int boardOffset) : board(board),
                                                            boardSize(boardSize),
@@ -16,6 +17,14 @@ Game::Game(Board &board, int boardSize, int boardOffset) : board(board),
 void Game::Run()
 {
     HandleInput();
+    if (player1.getCurrentState() == &Play::getInstance())
+    {
+        UpdateTimer(&player1.getPlayerTimer());
+    }
+    else
+    {
+        UpdateTimer(&player2.getPlayerTimer());
+    }
 }
 
 void Game::HandleInput()
@@ -180,6 +189,8 @@ void Game::SwapStates(const PlayerState *playerState)
         player1.setState(Pass::getInstance());
         player1.toggle();
         player2.setState(Play::getInstance());
+        StartTimer(&player2.getPlayerTimer(), player2.getCurrentTime());
+        player1.UpdateTime(GetPlayerTime(&player1.getPlayerTimer()));
         return;
     }
     else
@@ -187,6 +198,76 @@ void Game::SwapStates(const PlayerState *playerState)
         player2.setState(Pass::getInstance());
         player2.toggle();
         player1.setState(Play::getInstance());
+        StartTimer(&player1.getPlayerTimer(), player1.getCurrentTime());
+        player2.UpdateTime(GetPlayerTime(&player2.getPlayerTimer()));
         return;
     }
+}
+
+void Game::StartTimer(Timer *timer, float time)
+{
+    if (timer != NULL)
+        timer->Time = time;
+}
+
+void Game::UpdateTimer(Timer *timer)
+{
+    if (timer != NULL && timer->Time > 0)
+    {
+        timer->Time -= GetFrameTime();
+    }
+}
+
+float Game::GetPlayerTime(Timer *timer)
+{
+    if (timer != NULL)
+        return timer->Time;
+    return 0;
+}
+
+bool Game::TimerDone(Timer *timer)
+{
+    if (timer != NULL)
+        return timer->Time <= 0;
+    return false;
+}
+
+void Game::DrawUI() const
+{
+    constexpr int clockWidth = 170;
+    constexpr int clockHeight = 48;
+    constexpr int gap = 12;
+
+    const bool whiteActive =
+        player1.getCurrentState() == &Play::getInstance();
+
+    const auto drawClock = [](const char *label, const Timer &timer,
+                              bool active, int x, int y)
+    {
+        const int seconds = timer.Time > 0.0f
+                                ? static_cast<int>(timer.Time)
+                                : 0;
+
+        const Color background = active
+                                     ? Color{70, 95, 125, 255}
+                                     : Color{45, 50, 60, 255};
+
+        const Rectangle box = {
+            static_cast<float>(x),
+            static_cast<float>(y),
+            static_cast<float>(clockWidth),
+            static_cast<float>(clockHeight)};
+
+        DrawRectangleRounded(box, 0.2f, 8, background);
+        DrawText(label, x + 12, y + 15, 18, RAYWHITE);
+        DrawText(TextFormat("%02d:%02d", seconds / 60, seconds % 60),
+                 x + 82, y + 11, 26, RAYWHITE);
+    };
+
+    drawClock("Black", player2.getPlayerTimer(), !whiteActive,
+              boardOffset, boardOffset - clockHeight - gap);
+
+    drawClock("White", player1.getPlayerTimer(), whiteActive,
+              boardOffset + boardSize - clockWidth,
+              boardOffset + boardSize + gap);
 }

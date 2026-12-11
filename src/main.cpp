@@ -24,7 +24,7 @@ int main()
         ClearBackground(Color{24, 28, 36, 255});
         game.DrawBoard(pieceAssets);
         game.Run();
-
+        game.DrawUI();
         EndDrawing();
     }
     pieceAssets.unload();

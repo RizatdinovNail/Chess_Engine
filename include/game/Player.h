@@ -1,5 +1,6 @@
 #pragma once
-#include <vector>
+#include <utilities/Timer.h>
+
 enum class PieceColor;
 
 class PlayerState;
@@ -10,16 +11,23 @@ class Player
 protected:
     PieceColor pieceColor;
     PlayerState *currentState;
-    // std::vector<Piece> capturedPieces;
+    float remaining_time = 600;
+    Timer playerTimer = {600};
 
 public:
-    explicit Player(PieceColor c) : pieceColor(c) {}
+    explicit Player(PieceColor c) : pieceColor(c)
+    {
+    }
     virtual ~Player() = default;
     inline PieceColor getPlayerColor() const { return pieceColor; }
 
     void setState(PlayerState &newState);
     void toggle();
     inline PlayerState *getCurrentState() const { return currentState; }
+    void UpdateTime(float);
+    float getCurrentTime() const;
+    Timer &getPlayerTimer();
+    const Timer &getPlayerTimer() const;
 
 private:
 };
