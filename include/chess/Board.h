@@ -16,8 +16,10 @@ public:
     bool isEmpty(int, int) const;
     bool hasEnemyPiece(int, int, PieceColor) const;
     bool hasFriendlyPiece(int, int, PieceColor) const;
-    bool MovePiece(BoardPosition from, BoardPosition to);
-    Piece *GetPieceAt(int file, int rank) const;
+    bool MovePiece(BoardPosition, BoardPosition);
+    bool IsKingUnderCheck(PieceColor);
+    Piece *GetPieceAt(int, int) const;
+    bool IsMoveLegal(const Piece *, BoardPosition, BoardPosition);
 
 private:
     std::array<std::array<std::unique_ptr<Piece>, 8>, 8> squares{};

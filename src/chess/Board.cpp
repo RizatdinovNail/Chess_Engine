@@ -1,6 +1,6 @@
 #include <iostream>
 #include "chess/Board.h"
-
+#include <algorithm>
 Board::Board()
 {
     for (int i = 0; i < 8; ++i)
@@ -68,4 +68,94 @@ bool Board::MovePiece(BoardPosition from, BoardPosition to)
     movingPiece->Move(to.x, to.y);
     squares[to.x][to.y] = std::move(movingPiece);
     return true;
+}
+
+bool Board::IsKingUnderCheck(PieceColor kingColor)
+{
+    BoardPosition kingPosition(-1, -1);
+
+    for (int y = 0; y < 8; ++y)
+    {
+        for (int x = 0; x < 8; ++x)
+        {
+            const Piece *piece = GetPieceAt(x, y);
+            if (piece != nullptr &&
+                piece->getColor() == kingColor &&
+                piece->getType() == PieceType::King)
+            {
+                kingPosition = piece->getPosition();
+                break;
+            }
+        }
+    }
+
+    if (!isInside(kingPosition.x, kingPosition.y))
+    {
+        return false;
+    }
+
+    for (int y = 0; y < 8; ++y)
+    {
+        for (int x = 0; x < 8; ++x)
+        {
+            const Piece *piece = GetPieceAt(x, y);
+            if (piece == nullptr || piece->getColor() == kingColor)
+            {
+                continue;
+            }
+            for (const BoardPosition &move : piece->GetLegalMoves(*this))
+            {
+                if (move.x == kingPosition.x && move.y == kingPosition.y)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
+bool Board::IsMoveLegal(const Piece *chosenPiece, BoardPosition from, BoardPosition to)
+{
+    if (chosenPiece == nullptr)
+    {
+        return false;
+    }
+
+    const std::vector<BoardPosition> legalMoves = chosenPiece->GetLegalMoves(*this);
+    const bool isCandidateMove = std::any_of(
+        legalMoves.begin(),
+        legalMoves.end(),
+        [to](const BoardPosition &move)
+        { return move.x == to.x && move.y == to.y; });
+
+    if (!isCandidateMove)
+    {
+        return false;
+    }
+
+    struct MoveGuard
+    {
+        Board &board;
+        BoardPosition from;
+        BoardPosition to;
+        std::unique_ptr<Piece> savedCaptured;
+
+        ~MoveGuard()
+        {
+            board.MovePiece(to, from);
+            if (savedCaptured)
+            {
+                savedCaptured->Move(to.x, to.y);
+                board.squares[to.x][to.y] = std::move(savedCaptured);
+            }
+        }
+    };
+
+    std::unique_ptr<Piece> captured = std::move(squares[to.x][to.y]);
+    MoveGuard guard{*this, from, to, std::move(captured)};
+
+    MovePiece(from, to);
+    return !IsKingUnderCheck(chosenPiece->getColor());
 }

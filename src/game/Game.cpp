@@ -47,7 +47,7 @@ void Game::HandleInput()
             board.isInside(mousePosition.x, mousePosition.y))
         {
 
-            if (!isLegal(target))
+            if (!board.IsMoveLegal(chosenPiece, chosenPiece->getPosition(), target))
             {
                 chosenPiece = nullptr;
                 return;
@@ -124,15 +124,45 @@ void Game::DrawBoard(const PieceAssets &assets) const
     if (chosenPiece != nullptr)
     {
         const std::vector<BoardPosition> legalMoves = chosenPiece->GetLegalMoves(board);
+        const int tileSize = boardSize / 8;
+
         for (int i = 0; i < legalMoves.size(); ++i)
         {
-            if (board.isInside(legalMoves[i].x, legalMoves[i].y) &&
-                !board.hasFriendlyPiece(legalMoves[i].x, legalMoves[i].y, chosenPiece->getColor()))
-                DrawRectangle(boardOffset + legalMoves[i].x * boardSize / 8,
-                              boardOffset + legalMoves[i].y * boardSize / 8,
-                              boardSize / 8 + 1,
-                              boardSize / 8 + 1,
-                              Color(0, 0, 0, 100));
+            if (!board.isInside(legalMoves[i].x, legalMoves[i].y))
+                continue;
+
+            if (board.hasFriendlyPiece(
+                    legalMoves[i].x,
+                    legalMoves[i].y,
+                    chosenPiece->getColor()))
+                continue;
+
+            const float centerX =
+                boardOffset + (legalMoves[i].x + 0.5f) * tileSize;
+            const float centerY =
+                boardOffset + (legalMoves[i].y + 0.5f) * tileSize;
+
+            if (board.hasEnemyPiece(
+                    legalMoves[i].x,
+                    legalMoves[i].y,
+                    chosenPiece->getColor()))
+            {
+                DrawRing(
+                    Vector2{centerX, centerY},
+                    tileSize * 0.38f,
+                    tileSize * 0.46f,
+                    0.0f,
+                    360.0f,
+                    64,
+                    Fade(BLACK, 0.35f));
+            }
+            else
+            {
+                DrawCircleV(
+                    Vector2{centerX, centerY},
+                    tileSize * 0.16f,
+                    Fade(BLACK, 0.35f));
+            }
         }
     }
 }
@@ -141,20 +171,6 @@ Vector2 Game::MouseToGrid(Vector2 mousePosition)
 {
     return Vector2(floor(mousePosition.x / (boardSize / 8)) - 2,
                    floor(mousePosition.y / (boardSize / 8)) - 2);
-}
-
-bool Game::isLegal(BoardPosition &target) const
-{
-    const std::vector<BoardPosition> legalMoves = chosenPiece->GetLegalMoves(board);
-
-    for (auto i : legalMoves)
-    {
-        if (i.x == target.x && i.y == target.y)
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 bool Game::ChoosePiece(Player &player, Piece *piece, BoardPosition &target)
@@ -172,7 +188,8 @@ bool Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
 {
     if (piece != nullptr &&
         chosenPiece != nullptr &&
-        !board.hasFriendlyPiece(target.x, target.y, player.getPlayerColor()) && isLegal(target))
+        !board.hasFriendlyPiece(target.x, target.y, player.getPlayerColor()) &&
+        board.IsMoveLegal(chosenPiece, chosenPiece->getPosition(), target))
     {
         player.addCapturedPiece(piece->getType());
         board.MovePiece(chosenPiece->getPosition(), target);
