@@ -20,6 +20,7 @@ private:
     int boardSize;
     int boardOffset;
     const Piece *chosenPiece = nullptr;
+    bool isGameFinished = false;
 
     Player player1 = Player1(PieceColor::White);
     Player player2 = Player1(PieceColor::Black);
@@ -33,4 +34,6 @@ private:
     void UpdateTimer(Timer *);
     bool TimerDone(Timer *);
     float GetPlayerTime(Timer *);
+
+    bool CheckWin(Player &) const;
 };

@@ -16,12 +16,15 @@ Game::Game(Board &board, int boardSize, int boardOffset) : board(board),
 
 void Game::Run()
 {
+    if (isGameFinished)
+        return;
     HandleInput();
+
     if (player1.getCurrentState() == &Play::getInstance())
     {
         UpdateTimer(&player1.getPlayerTimer());
     }
-    else
+    else if (player2.getCurrentState() == &Play::getInstance())
     {
         UpdateTimer(&player2.getPlayerTimer());
     }
@@ -57,6 +60,17 @@ void Game::HandleInput()
             {
                 SwapStates(playerState);
                 chosenPiece = nullptr;
+                if (CheckWin(player1) && !isGameFinished)
+                {
+                    std::cout << "Player 1 is won" << std::endl;
+                    isGameFinished = true;
+                }
+
+                else if (CheckWin(player2) && !isGameFinished)
+                {
+                    std::cout << "Player 2 is won" << std::endl;
+                    isGameFinished = true;
+                }
                 return;
             }
         }
@@ -193,6 +207,17 @@ bool Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
     {
         player.addCapturedPiece(piece->getType());
         board.MovePiece(chosenPiece->getPosition(), target);
+        if (CheckWin(player1) && !isGameFinished)
+        {
+            std::cout << "Player 1 is won" << std::endl;
+            isGameFinished = true;
+        }
+
+        else if (CheckWin(player2) && !isGameFinished)
+        {
+            std::cout << "Player 2 is won" << std::endl;
+            isGameFinished = true;
+        }
         return true;
     }
     return false;
@@ -246,6 +271,29 @@ bool Game::TimerDone(Timer *timer)
     if (timer != NULL)
         return timer->Time <= 0;
     return false;
+}
+
+bool Game::CheckWin(Player &player) const
+{
+    for (int i = 0; i < 8; ++i)
+    {
+        for (int j = 0; j < 8; ++j)
+        {
+            const Piece *piece = board.GetPieceAt(i, j);
+            if (piece == nullptr)
+                continue;
+            if (piece->getColor() == player.getPlayerColor())
+                continue;
+            const std::vector<BoardPosition> legalMoves = piece->GetLegalMoves(board);
+            for (int l = 0; l < legalMoves.size(); ++l)
+            {
+                if (board.IsMoveLegal(piece, piece->getPosition(), legalMoves[l]))
+                    return false;
+            }
+        }
+    }
+
+    return true;
 }
 
 void Game::DrawUI(const PieceAssets &assets) const
