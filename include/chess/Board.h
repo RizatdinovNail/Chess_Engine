@@ -20,6 +20,8 @@ public:
     bool IsKingUnderCheck(PieceColor);
     Piece *GetPieceAt(int, int) const;
     bool IsMoveLegal(const Piece *, BoardPosition, BoardPosition);
+    bool hasInsufficientMaterial(PieceColor) const;
+    bool hasPossibleMoves(PieceColor);
 
 private:
     std::array<std::array<std::unique_ptr<Piece>, 8>, 8> squares{};

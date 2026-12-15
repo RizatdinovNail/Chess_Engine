@@ -16,17 +16,27 @@ Game::Game(Board &board, int boardSize, int boardOffset) : board(board),
 
 void Game::Run()
 {
-    if (isGameFinished)
+    if (isGameFinished != GameConditions::NONE)
         return;
     HandleInput();
 
     if (player1.getCurrentState() == &Play::getInstance())
     {
         UpdateTimer(&player1.getPlayerTimer());
+        if (TimerDone(&player1.getPlayerTimer()))
+        {
+            if (!isDraw())
+                isGameFinished = GameConditions::BLACKWINS;
+        }
     }
     else if (player2.getCurrentState() == &Play::getInstance())
     {
         UpdateTimer(&player2.getPlayerTimer());
+        if (TimerDone(&player2.getPlayerTimer()))
+        {
+            if (!isDraw())
+                isGameFinished = GameConditions::WHITEWINS;
+        }
     }
 }
 
@@ -60,16 +70,22 @@ void Game::HandleInput()
             {
                 SwapStates(playerState);
                 chosenPiece = nullptr;
-                if (CheckWin(player1) && !isGameFinished)
+                if (isDraw() && isGameFinished != GameConditions::NONE)
                 {
-                    std::cout << "Player 1 is won" << std::endl;
-                    isGameFinished = true;
+                    isGameFinished = GameConditions::DRAW;
+                }
+                if (!board.hasPossibleMoves(player2.getPlayerColor()) &&
+                    board.IsKingUnderCheck(player2.getPlayerColor()) &&
+                    isGameFinished != GameConditions::NONE)
+                {
+                    isGameFinished = GameConditions::WHITEWINS;
                 }
 
-                else if (CheckWin(player2) && !isGameFinished)
+                else if (!board.hasPossibleMoves(player1.getPlayerColor()) &&
+                         board.IsKingUnderCheck(player1.getPlayerColor()) &&
+                         isGameFinished != GameConditions::NONE)
                 {
-                    std::cout << "Player 2 is won" << std::endl;
-                    isGameFinished = true;
+                    isGameFinished = GameConditions::BLACKWINS;
                 }
                 return;
             }
@@ -114,6 +130,35 @@ void Game::DrawBoard(const PieceAssets &assets) const
                               : Color(118, 150, 86, 255));
         }
     }
+
+    const int tileSize = boardSize / 8;
+    const int fontSize = 16;
+
+    for (int i = 0; i < 8; ++i)
+    {
+        const int fileCenterX = boardOffset + i * tileSize + tileSize / 2;
+        const int rankCenterY = boardOffset + i * tileSize + tileSize / 2;
+
+        const char fileLabel[] = {
+            static_cast<char>('a' + i),
+            '\0'};
+        const char rankLabel[] = {
+            static_cast<char>('8' - i),
+            '\0'};
+
+        DrawText(fileLabel,
+                 fileCenterX - MeasureText(fileLabel, fontSize) / 2,
+                 boardOffset + boardSize + 6,
+                 fontSize,
+                 RAYWHITE);
+
+        DrawText(rankLabel,
+                 boardOffset - 22,
+                 rankCenterY - fontSize / 2,
+                 fontSize,
+                 RAYWHITE);
+    }
+
     for (int i = 0; i < 8; ++i)
     {
         for (int j = 0; j < 8; ++j)
@@ -207,16 +252,22 @@ bool Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
     {
         player.addCapturedPiece(piece->getType());
         board.MovePiece(chosenPiece->getPosition(), target);
-        if (CheckWin(player1) && !isGameFinished)
+        if (!board.hasPossibleMoves(player2.getPlayerColor()) &&
+            board.IsKingUnderCheck(player2.getPlayerColor()) &&
+            isGameFinished == GameConditions::NONE)
         {
-            std::cout << "Player 1 is won" << std::endl;
-            isGameFinished = true;
+            isGameFinished = GameConditions::WHITEWINS;
         }
 
-        else if (CheckWin(player2) && !isGameFinished)
+        else if (!board.hasPossibleMoves(player1.getPlayerColor()) &&
+                 board.IsKingUnderCheck(player1.getPlayerColor()) &&
+                 isGameFinished == GameConditions::NONE)
         {
-            std::cout << "Player 2 is won" << std::endl;
-            isGameFinished = true;
+            isGameFinished = GameConditions::BLACKWINS;
+        }
+        else if (isDraw() && isGameFinished == GameConditions::DRAW)
+        {
+            isGameFinished = GameConditions::DRAW;
         }
         return true;
     }
@@ -273,27 +324,28 @@ bool Game::TimerDone(Timer *timer)
     return false;
 }
 
-bool Game::CheckWin(Player &player) const
+bool Game::isDraw()
 {
-    for (int i = 0; i < 8; ++i)
+    if (board.hasInsufficientMaterial(player1.getPlayerColor()) &&
+        board.hasInsufficientMaterial(player2.getPlayerColor()))
     {
-        for (int j = 0; j < 8; ++j)
-        {
-            const Piece *piece = board.GetPieceAt(i, j);
-            if (piece == nullptr)
-                continue;
-            if (piece->getColor() == player.getPlayerColor())
-                continue;
-            const std::vector<BoardPosition> legalMoves = piece->GetLegalMoves(board);
-            for (int l = 0; l < legalMoves.size(); ++l)
-            {
-                if (board.IsMoveLegal(piece, piece->getPosition(), legalMoves[l]))
-                    return false;
-            }
-        }
+        isGameFinished = GameConditions::DRAW;
+        return true;
+    }
+    if ((TimerDone(&player1.getPlayerTimer()) && board.hasInsufficientMaterial(player2.getPlayerColor())) ||
+        (TimerDone(&player2.getPlayerTimer()) && board.hasInsufficientMaterial(player1.getPlayerColor())))
+    {
+        isGameFinished = GameConditions::DRAW;
+        return true;
+    }
+    if (!board.hasPossibleMoves(player1.getPlayerColor()) ||
+        !board.hasPossibleMoves(player2.getPlayerColor()))
+    {
+        isGameFinished = GameConditions::DRAW;
+        return true;
     }
 
-    return true;
+    return false;
 }
 
 void Game::DrawUI(const PieceAssets &assets) const
@@ -373,4 +425,37 @@ void Game::DrawUI(const PieceAssets &assets) const
                  boardOffset + clockWidth + gap, blackBarY);
     drawCaptured(player1, PieceColor::Black,
                  boardOffset, whiteBarY);
+
+    if (isGameFinished != GameConditions::NONE)
+    {
+        const char *resultText = "DRAW";
+
+        if (isGameFinished == GameConditions::WHITEWINS)
+            resultText = "WHITE WINS";
+        else if (isGameFinished == GameConditions::BLACKWINS)
+            resultText = "BLACK WINS";
+
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(),
+                      Fade(BLACK, 0.7f));
+
+        const int fontSize = 42;
+        DrawText(resultText,
+                 (GetScreenWidth() - MeasureText(resultText, fontSize)) / 2,
+                 GetScreenHeight() / 2 - 60,
+                 fontSize,
+                 RAYWHITE);
+
+        const Rectangle button = {
+            GetScreenWidth() / 2.0f - 110,
+            GetScreenHeight() / 2.0f + 20,
+            220,
+            56};
+
+        DrawRectangleRounded(button, 0.25f, 8, Color{70, 95, 125, 255});
+        DrawText("Play again",
+                 static_cast<int>(button.x + (button.width - MeasureText("Play again", 24)) / 2),
+                 static_cast<int>(button.y + 16),
+                 24,
+                 RAYWHITE);
+    }
 }

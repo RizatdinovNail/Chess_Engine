@@ -6,6 +6,14 @@ struct PieceAssets;
 
 struct BoardPosition;
 
+enum GameConditions
+{
+    DRAW,
+    WHITEWINS,
+    BLACKWINS,
+    NONE
+};
+
 class Game
 {
 public:
@@ -20,7 +28,7 @@ private:
     int boardSize;
     int boardOffset;
     const Piece *chosenPiece = nullptr;
-    bool isGameFinished = false;
+    GameConditions isGameFinished = GameConditions::NONE;
 
     Player player1 = Player1(PieceColor::White);
     Player player2 = Player1(PieceColor::Black);
@@ -35,5 +43,5 @@ private:
     bool TimerDone(Timer *);
     float GetPlayerTime(Timer *);
 
-    bool CheckWin(Player &) const;
+    bool isDraw();
 };

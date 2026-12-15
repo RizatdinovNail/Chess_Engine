@@ -159,3 +159,61 @@ bool Board::IsMoveLegal(const Piece *chosenPiece, BoardPosition from, BoardPosit
     MovePiece(from, to);
     return !IsKingUnderCheck(chosenPiece->getColor());
 }
+
+bool Board::hasInsufficientMaterial(PieceColor color) const
+{
+    int knights = 0;
+    int bishops = 0;
+
+    for (int row = 0; row < 8; ++row)
+    {
+        for (int col = 0; col < 8; ++col)
+        {
+            const Piece *piece = GetPieceAt(row, col);
+            if (piece == nullptr || piece->getColor() != color)
+            {
+                continue;
+            }
+
+            switch (piece->getType())
+            {
+            case PieceType::Pawn:
+            case PieceType::Rook:
+            case PieceType::Queen:
+                return false;
+            case PieceType::Knight:
+                ++knights;
+                break;
+            case PieceType::Bishop:
+                ++bishops;
+                break;
+            case PieceType::King:
+                break;
+            }
+        }
+    }
+    return (knights + bishops) <= 1;
+}
+
+bool Board::hasPossibleMoves(PieceColor color)
+{
+    for (int i = 0; i < 8; ++i)
+    {
+        for (int y = 0; y < 8; ++y)
+        {
+            if (isEmpty(i, y))
+                continue;
+            const Piece *piece = GetPieceAt(i, y);
+            if (piece->getColor() != color)
+                continue;
+            const std::vector<BoardPosition> legalMoves = piece->GetLegalMoves(*this);
+            for (int m = 0; m < legalMoves.size(); ++m)
+            {
+                if (IsMoveLegal(piece, piece->getPosition(), legalMoves[m]))
+                    return true;
+            }
+        }
+    }
+
+    return false;
+}
