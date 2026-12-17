@@ -14,17 +14,20 @@ int main()
 
     InitWindow(WIDTH, HEIGHT, "Chess Engine");
     SetTargetFPS(FPS);
+
+    Font font = LoadFont("assets/Font/Roboto.ttf");
     Board board = Board();
     Game game = Game(board, BOARD_SIZE, BOARD_OFFSET);
     PieceAssets pieceAssets = PieceAssets();
     pieceAssets.load();
+
     while (!WindowShouldClose())
     {
         BeginDrawing();
-        ClearBackground(Color{24, 28, 36, 255});
-        game.DrawBoard(pieceAssets);
+        ClearBackground(Color{0, 0, 0, 255});
+        game.DrawBoard(pieceAssets, font);
         game.Run();
-        game.DrawUI(pieceAssets);
+        game.DrawUI(pieceAssets, font);
         EndDrawing();
     }
     pieceAssets.unload();

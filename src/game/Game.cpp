@@ -68,6 +68,7 @@ void Game::HandleInput()
 
             if (board.MovePiece(chosenPiece->getPosition(), target))
             {
+                board.AddToMoveHistory(chosenPiece->getPosition(), target, chosenPiece->getType(), chosenPiece->getColor());
                 SwapStates(playerState);
                 chosenPiece = nullptr;
                 if (isDraw() && isGameFinished != GameConditions::NONE)
@@ -115,7 +116,7 @@ void Game::HandleInput()
     }
 }
 
-void Game::DrawBoard(const PieceAssets &assets) const
+void Game::DrawBoard(const PieceAssets &assets, const Font &font) const
 {
     for (int i = 0; i < 8; ++i)
     {
@@ -146,17 +147,19 @@ void Game::DrawBoard(const PieceAssets &assets) const
             static_cast<char>('8' - i),
             '\0'};
 
-        DrawText(fileLabel,
-                 fileCenterX - MeasureText(fileLabel, fontSize) / 2,
-                 boardOffset + boardSize + 6,
-                 fontSize,
-                 RAYWHITE);
+        DrawTextEx(font, fileLabel,
+                   Vector2(fileCenterX - MeasureText(fileLabel, fontSize) / 2,
+                           boardOffset + boardSize + 6),
+                   fontSize,
+                   1.0f,
+                   RAYWHITE);
 
-        DrawText(rankLabel,
-                 boardOffset - 22,
-                 rankCenterY - fontSize / 2,
-                 fontSize,
-                 RAYWHITE);
+        DrawTextEx(font, rankLabel,
+                   Vector2(
+                       boardOffset - 22,
+                       rankCenterY - fontSize / 2),
+                   fontSize,
+                   1.0f, RAYWHITE);
     }
 
     for (int i = 0; i < 8; ++i)
@@ -251,6 +254,7 @@ bool Game::CapturePiece(Player &player, Piece *piece, BoardPosition &target)
         board.IsMoveLegal(chosenPiece, chosenPiece->getPosition(), target))
     {
         player.addCapturedPiece(piece->getType());
+        board.AddToMoveHistory(chosenPiece->getPosition(), target, chosenPiece->getType(), chosenPiece->getColor());
         board.MovePiece(chosenPiece->getPosition(), target);
         if (!board.hasPossibleMoves(player2.getPlayerColor()) &&
             board.IsKingUnderCheck(player2.getPlayerColor()) &&
@@ -348,25 +352,30 @@ bool Game::isDraw()
     return false;
 }
 
-void Game::DrawUI(const PieceAssets &assets) const
+void Game::DrawUI(const PieceAssets &assets, const Font &font) const
 {
-    constexpr int clockWidth = 170;
+    constexpr int clockWidth = 90;
     constexpr int clockHeight = 48;
     constexpr int gap = 12;
 
     const bool whiteActive =
         player1.getCurrentState() == &Play::getInstance();
 
-    const auto drawClock = [](const char *label, const Timer &timer,
-                              bool active, int x, int y)
+    const auto drawClock = [](const Font font, const Timer &timer,
+                              bool active, bool alignLeft, int x, int y)
     {
-        const int seconds = timer.Time > 0.0f
-                                ? static_cast<int>(timer.Time)
-                                : 0;
+        const int totalSeconds = timer.Time > 0.0f
+                                     ? static_cast<int>(timer.Time)
+                                     : 0;
+        const bool lowTime = totalSeconds <= 20;
 
         const Color background = active
-                                     ? Color{70, 95, 125, 255}
-                                     : Color{45, 50, 60, 255};
+                                     ? (lowTime ? Color{150, 50, 48, 255} : Color{255, 255, 255, 255})
+                                     : Color{49, 46, 43, 255};
+
+        const Color textColor = active
+                                    ? (lowTime ? Color{255, 255, 255, 255} : Color{38, 36, 33, 255})
+                                    : Color{155, 152, 148, 255};
 
         const Rectangle box = {
             static_cast<float>(x),
@@ -374,18 +383,28 @@ void Game::DrawUI(const PieceAssets &assets) const
             static_cast<float>(clockWidth),
             static_cast<float>(clockHeight)};
 
-        DrawRectangleRounded(box, 0.2f, 8, background);
-        DrawText(label, x + 12, y + 15, 18, RAYWHITE);
-        DrawText(TextFormat("%02d:%02d", seconds / 60, seconds % 60),
-                 x + 82, y + 11, 26, RAYWHITE);
+        DrawRectangleRounded(box, 0.16f, 8, background);
+
+        const char *timeText = TextFormat("%02d:%02d", totalSeconds / 60, totalSeconds % 60);
+        constexpr float fontSize = 26.0f;
+        constexpr float spacing = 1.0f;
+        constexpr float paddingX = 16.0f;
+
+        const Vector2 textSize = MeasureTextEx(font, timeText, fontSize, spacing);
+        const float textX = alignLeft
+                                ? box.x + paddingX
+                                : box.x + box.width - textSize.x - paddingX;
+        const float textY = box.y + (box.height - textSize.y) * 0.5f;
+
+        DrawTextEx(font, timeText, {textX, textY}, fontSize, spacing, textColor);
     };
 
-    drawClock("Black", player2.getPlayerTimer(), !whiteActive,
+    drawClock(font, player2.getPlayerTimer(), !whiteActive, true,
               boardOffset, boardOffset - clockHeight - gap);
 
-    drawClock("White", player1.getPlayerTimer(), whiteActive,
+    drawClock(font, player1.getPlayerTimer(), whiteActive, false,
               boardOffset + boardSize - clockWidth,
-              boardOffset + boardSize + gap);
+              boardOffset + boardSize + gap + 15);
 
     constexpr int iconSize = 26;
     constexpr int iconGap = 4;
@@ -426,6 +445,85 @@ void Game::DrawUI(const PieceAssets &assets) const
     drawCaptured(player1, PieceColor::Black,
                  boardOffset, whiteBarY);
 
+    const auto &moves = board.getMoveHistory();
+
+    Rectangle panel = {
+        boardOffset + boardSize + 20.0f,
+        static_cast<float>(boardOffset),
+        280.0f,
+        static_cast<float>(boardSize)};
+
+    const float numWidth = 45.0f;
+    const float colWidth = 120.0f;
+    const float rowHeight = 30.0f;
+    const float fontSize = 24.0f;
+    const float spacing = 1.0f;
+    const float scrollStep = 36.0f;
+
+    static float scrollY = 0.0f;
+
+    if (CheckCollisionPointRec(GetMousePosition(), panel))
+    {
+        scrollY += GetMouseWheelMove() * scrollStep;
+    }
+
+    size_t totalRows = (moves.size() + 1) / 2;
+    float contentHeight = static_cast<float>(totalRows) * rowHeight;
+    float minScrollY = std::min(0.0f, panel.height - contentHeight);
+
+    if (scrollY > 0.0f)
+        scrollY = 0.0f;
+    if (scrollY < minScrollY)
+        scrollY = minScrollY;
+
+    DrawRectangleRec(panel, Fade(BLACK, 0.35f));
+    DrawRectangleLinesEx(panel, 1.0f, GRAY);
+
+    BeginScissorMode(
+        static_cast<int>(panel.x),
+        static_cast<int>(panel.y),
+        static_cast<int>(panel.width),
+        static_cast<int>(panel.height));
+
+    for (size_t i = 0; i < moves.size(); ++i)
+    {
+        size_t row = i / 2;
+        bool isBlack = (moves[i].color == PieceColor::Black);
+        float posY = panel.y + 20.0f + static_cast<float>(row) * rowHeight + scrollY;
+
+        if (posY + rowHeight < panel.y || posY > panel.y + panel.height)
+            continue;
+
+        if (!isBlack)
+        {
+            std::string moveNum = std::to_string(row + 1) + ".";
+            DrawTextEx(font, moveNum.c_str(),
+                       Vector2{panel.x + 8.0f, posY},
+                       fontSize, spacing, GRAY);
+        }
+
+        float posX = panel.x + 8.0f + numWidth + (isBlack ? colWidth : 0.0f);
+        if (moves[i].piece != PieceType::Pawn)
+        {
+            DrawTextureEx(assets.get(moves[i].color, moves[i].piece),
+                          Vector2(posX, posY),
+                          0.0f,
+                          0.15f,
+                          WHITE);
+            DrawTextEx(font, moves[i].square.c_str(),
+                       Vector2{posX + 30, posY},
+                       fontSize, spacing, RAYWHITE);
+        }
+        else
+        {
+            DrawTextEx(font, moves[i].square.c_str(),
+                       Vector2{posX, posY},
+                       fontSize, spacing, RAYWHITE);
+        }
+    }
+
+    EndScissorMode();
+
     if (isGameFinished != GameConditions::NONE)
     {
         const char *resultText = "DRAW";
@@ -439,11 +537,12 @@ void Game::DrawUI(const PieceAssets &assets) const
                       Fade(BLACK, 0.7f));
 
         const int fontSize = 42;
-        DrawText(resultText,
-                 (GetScreenWidth() - MeasureText(resultText, fontSize)) / 2,
-                 GetScreenHeight() / 2 - 60,
-                 fontSize,
-                 RAYWHITE);
+        DrawTextEx(font, resultText,
+                   Vector2((GetScreenWidth() - MeasureText(resultText, fontSize)) / 2,
+                           GetScreenHeight() / 2 - 60),
+                   fontSize,
+                   1.0f,
+                   RAYWHITE);
 
         const Rectangle button = {
             GetScreenWidth() / 2.0f - 110,
@@ -452,10 +551,11 @@ void Game::DrawUI(const PieceAssets &assets) const
             56};
 
         DrawRectangleRounded(button, 0.25f, 8, Color{70, 95, 125, 255});
-        DrawText("Play again",
-                 static_cast<int>(button.x + (button.width - MeasureText("Play again", 24)) / 2),
-                 static_cast<int>(button.y + 16),
-                 24,
-                 RAYWHITE);
+        DrawTextEx(font, "Play again",
+                   Vector2(static_cast<int>(button.x + (button.width - MeasureText("Play again", 24)) / 2),
+                           static_cast<int>(button.y + 16)),
+                   24,
+                   1.0f,
+                   RAYWHITE);
     }
 }

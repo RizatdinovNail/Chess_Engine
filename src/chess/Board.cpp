@@ -70,6 +70,43 @@ bool Board::MovePiece(BoardPosition from, BoardPosition to)
     return true;
 }
 
+std::string Board::PositionToChess(const BoardPosition &position) const
+{
+    constexpr std::array<char, 8> files{'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'};
+
+    if (position.x < 0 || position.x >= 8 || position.y < 0 || position.y >= 8)
+    {
+        return {};
+    }
+
+    char file = files[position.x];
+    char rank = static_cast<char>('8' - position.y);
+    return {file, rank};
+}
+
+void Board::AddToMoveHistory(BoardPosition from, BoardPosition to, PieceType type, PieceColor color)
+{
+    const bool isCapture = (GetPieceAt(to.x, to.y) != nullptr && GetPieceAt(to.x, to.y)->getColor() != color);
+
+    PieceColor enemyColor = (color == PieceColor::White) ? PieceColor::Black : PieceColor::White;
+    const bool inCheck = IsKingUnderCheck(enemyColor);
+    const bool isCheckmate = inCheck && !hasPossibleMoves(enemyColor);
+
+    std::string notation = PositionToChess(to);
+    if (isCapture)
+        notation += "x";
+    if (isCheckmate)
+        notation += "#";
+    else if (inCheck)
+        notation += "+";
+
+    moveHistory.push_back(MoveEntry{notation, type, color});
+}
+std::vector<MoveEntry> Board::getMoveHistory() const
+{
+    return moveHistory;
+}
+
 bool Board::IsKingUnderCheck(PieceColor kingColor)
 {
     BoardPosition kingPosition(-1, -1);

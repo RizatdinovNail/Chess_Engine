@@ -20,8 +20,8 @@ public:
     Game(Board &, int, int);
     virtual ~Game() = default;
     void Run();
-    void DrawBoard(const PieceAssets &) const;
-    void DrawUI(const PieceAssets &assets) const;
+    void DrawBoard(const PieceAssets &, const Font &) const;
+    void DrawUI(const PieceAssets &assets, const Font &font) const;
 
 private:
     Board &board;
@@ -32,6 +32,7 @@ private:
 
     Player player1 = Player1(PieceColor::White);
     Player player2 = Player1(PieceColor::Black);
+
     // FUNCTIONS
     void HandleInput();
     Vector2 MouseToGrid(Vector2);

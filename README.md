@@ -3,10 +3,10 @@ Chess Engine made from C++ and raylib
 
 Init Board and Pieces - Done
 Move Pieces - Done
-Legal Moves
-Check System
-Checkmate System
-Stalemate System 
+Legal Moves - (Castle, En pesant)
+Check System - Done
+Checkmate System - Done
+Stalemate System (50 move rule, draw by repetitions)
 Turn System and Timer - Done 
 Capturing Pieces - Done
 Promotions
@@ -22,7 +22,7 @@ AI
     Zobrist Hashing + Transposition Table
     Null-Move Pruning
     Late Move Reductions (LMR)
-    Evaluation Engine
+Evaluation Engine
 AI vs AI
 AI vs Player
 Player vs Player
